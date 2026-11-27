@@ -1,10 +1,25 @@
+#!/usr/bin/env python3
+
+"""
+This stack deploys AWS_Grocery from scratch
+
+* This is not for production.
+* Comment '# Testing, delete on cdk destory' destroy respective entity on
+  'cdk destroy'
+
+* Learnings
+  * a) nat_gateways=1 for loading Docker images but requires EIP. Instead
+       removed subnet from vpc
+  * b) ...
+
+"""
+
 from aws_cdk import (
     CfnOutput,
     Duration,
     RemovalPolicy,
     # Duration,
     Stack,
-    # aws_sqs as sqs,
 )
 from aws_cdk import (
     aws_ec2 as ec2,
@@ -19,6 +34,10 @@ from aws_cdk import aws_iam as iam
 from aws_cdk import (
     aws_rds as rds,
 )
+from aws_cdk import (
+    # aws_sqs as sqs,
+    aws_s3 as s3,
+)
 from aws_cdk import aws_secretsmanager as secretsmanager
 from constructs import Construct
 from dotenv import dotenv_values
@@ -27,12 +46,6 @@ from dotenv import dotenv_values
 class AWSGroceryStack(Stack):
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
         super().__init__(scope, construct_id, **kwargs)
-
-        #######################################################################
-        # Learning:
-        # a) nat_gateways=1 for loading Docker images but requires EIP. Instead
-        # removed subnet from vpc
-        # b) ...
 
         #######################################################################
         # 1. Create one VPC with two subnets: isolated_db, loadbalancing
@@ -74,10 +87,8 @@ class AWSGroceryStack(Stack):
             vpc_subnets=ec2.SubnetSelection(
                 subnet_type=ec2.SubnetType.PRIVATE_ISOLATED
             ),
-            credentials=rds.Credentials.from_generated_secret(
-                "grocery_user"
-            ),  # TODO variable
-            database_name="grocerymate_db",  # TODO variable
+            credentials=rds.Credentials.from_generated_secret("grocery_user"),
+            database_name="grocerymate_db",
             multi_az=False,
             removal_policy=RemovalPolicy.DESTROY,  # Testing, delete on cdk destory
             storage_encrypted=True,
@@ -104,32 +115,43 @@ class AWSGroceryStack(Stack):
         task_definition = ecs.Ec2TaskDefinition(self, "AWSGrocery_TaskDefinition")
 
         #######################################################################
-        # 5. Allow this script (boto3) to read required secrets for grocery_app
+        # 5. Allow this script (boto3) to read secrets
         #######################################################################
 
-        jwt_secret = secretsmanager.Secret.from_secret_partial_arn(
-            self,
-            "JwtSecret",
-            f"arn:aws:secretsmanager:{self.region}:{self.account}:secret:aws-grocery-jwt-secret",
-        )
-
-        postgres_uri = secretsmanager.Secret.from_secret_partial_arn(
-            self,
-            "PostgresUri",
-            f"arn:aws:secretsmanager:{self.region}:{self.account}:secret:aws-grocery-postgres-uri",
+        task_definition.add_to_task_role_policy(
+            iam.PolicyStatement(
+                actions=["secretsmanager:GetSecretValue"],
+                resources=[
+                    f"arn:aws:secretsmanager:{self.region}:{self.account}:secret:*"
+                ],
+            )
         )
 
         #######################################################################
-        # 6. Allow script to get the secrets
+        # 6. S3 Bucket
         #######################################################################
 
-        db_instance.secret.grant_read(task_definition.task_role)
-        jwt_secret.grant_read(task_definition.task_role)
-        postgres_uri.grant_read(task_definition.task_role)
+        bucket = s3.Bucket(
+            self,
+            "AWSGrocery_Bucket",
+            block_public_access=s3.BlockPublicAccess.BLOCK_ALL,  # private
+            # region?
+            versioned=True,  # versioned
+            # access? grand read write to task definition?
+            encryption=s3.BucketEncryption.S3_MANAGED,
+            removal_policy=RemovalPolicy.DESTROY,  # Testing, delete on cdk destory
+            auto_delete_objects=True,  # Testing, delete on cdk destory
+        )
+
+        bucket.grant_read_write(task_definition.task_role)
 
         #######################################################################
         # 7. The grocery_app container
         #######################################################################
+
+        jwt_secret = secretsmanager.Secret.from_secret_name_v2(
+            self, "JwtSecret", "aws-grocery-jwt-secret"
+        )
 
         container = task_definition.add_container(
             "AWSGrocery_Web",
@@ -139,14 +161,13 @@ class AWSGroceryStack(Stack):
             memory_limit_mib=512,
             environment={
                 **dict(dotenv_values("./.env")),  # ./infrastructure/.env
-                "AWS_DEFAULT_REGION": self.region,  # boto3 requires REGION
             },
             secrets={
-                "DB_SECRET": ecs.Secret.from_secrets_manager(db_instance.secret),
+                "POSTGRES_UI": ecs.Secret.from_secrets_manager(db_instance.secret),
+                "JWT_SECRET_KEY": ecs.Secret.from_secrets_manager(jwt_secret),
             },
             logging=ecs.LogDrivers.aws_logs(stream_prefix="AWSGrocery"),
         )
-
         container.add_port_mappings(
             ecs.PortMapping(container_port=5000, protocol=ecs.Protocol.TCP)
         )
@@ -204,14 +225,7 @@ class AWSGroceryStack(Stack):
 
         CfnOutput(
             self,
-            "POSTGRES_URI",
-            value=alb.load_balancer_dns_name,
-            description="Öffentliche URL des Load Balancers",
-        )
-
-        CfnOutput(
-            self,
             "LoadBalancerDNS",
             value=alb.load_balancer_dns_name,
-            description="Öffentliche URL des Load Balancers",
+            description="Public URL of load balancer",
         )
