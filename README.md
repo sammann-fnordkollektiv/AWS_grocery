@@ -7,6 +7,8 @@
 * Exercises:
   * [x] "... All those moments (before versioning) will be lost in time, like [tears in the rain](https://www.youtube.com/watch?v=HU7Ga7qTLDU)..."
   * [x] [Move all to AWS](https://academy.masterschool.com/ns/books/published/swe/Cloud/SettingUpInfrastructureWithTerraformOrAWSCDK_de/5-DeployInfrastructure.html)
+    * https://github.com/manuelputzu/Terraform-demo?tab=readme-ov-file
+    * https://github.com/Mazdaratti/AWS_grocery_v2/blob/main/infrastructure/modules/alb/main.tf
   * [ ] [Move avatars to S3](https://academy.masterschool.com/ns/books/published/swe/Cloud/IntegratingS3WithEC2HostedApplication_de/1-OverviewAndTask.html)
   * ...
 * [x] Leave fork network to [trigger heatmap](https://docs.github.com/en/account-and-profile/reference/profile-contributions-reference).
