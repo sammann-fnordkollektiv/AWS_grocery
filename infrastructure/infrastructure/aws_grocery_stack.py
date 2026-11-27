@@ -8,10 +8,16 @@ This stack deploys AWS_Grocery from scratch
   'cdk destroy'
 
 * Learnings
-  * a) nat_gateways=1 for loading Docker images but requires EIP. Instead
-       removed subnet from vpc
-  * b) ...
-
+    * a) nat_gateways=1 for loading Docker images but requires EIP. Instead
+        removed subnet from vpc
+    * b) parallel: ```
+        git worktree add ../infrastructure-deploy feat-set-up-s3-bucket # current branch
+        cd ../infrastructure-deploy
+        _cdk_deploy
+        # git worktree list
+        # git worktree remove ../infrastructure-deploy
+        ```
+  * c) ...
 """
 
 from aws_cdk import (
@@ -187,14 +193,37 @@ class AWSGroceryStack(Stack):
         )
 
         #######################################################################
-        # 9. Connect RDS to ECS and cluster
+        # 9. Add autoscaling
+        #######################################################################
+
+        scaling = ecs_service.auto_scale_task_count(
+            min_capacity=1,  # TODO make variable and use with min_ above
+            max_capacity=3,  # TODO See above
+        )
+
+        scaling.scale_on_cpu_utilization(
+            "CpuScaling",
+            target_utilization_percent=70,  # TODO parametrize?
+            scale_in_cooldown=Duration.seconds(60),
+            scale_out_cooldown=Duration.seconds(60),
+        )
+
+        scaling.scale_on_memory_utilization(
+            "MemoryScaling",
+            target_utilization_percent=75,  # TODO parametrize?
+            scale_in_cooldown=Duration.seconds(60),
+            scale_out_cooldown=Duration.seconds(60),
+        )
+
+        #######################################################################
+        # 10. Connect RDS to ECS and cluster
         #######################################################################
 
         db_instance.connections.allow_default_port_from(ecs_service)
         db_instance.connections.allow_default_port_from(cluster)
 
         #######################################################################
-        # 10. Create loadbalancer
+        # 11. Create loadbalancer
         #######################################################################
 
         alb = elbv2.ApplicationLoadBalancer(
@@ -208,7 +237,7 @@ class AWSGroceryStack(Stack):
         listener = alb.add_listener("HttpListener", port=80, open=True)
 
         #######################################################################
-        # 11. Register ECS service at loadbalancer
+        # 12. Register ECS service at loadbalancer
         #######################################################################
 
         listener.add_targets(
@@ -220,7 +249,7 @@ class AWSGroceryStack(Stack):
         )
 
         #######################################################################
-        # 12. Create some output
+        # 13. Create some output
         #######################################################################
 
         CfnOutput(
