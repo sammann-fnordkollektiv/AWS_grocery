@@ -121,20 +121,7 @@ class AWSGroceryStack(Stack):
         task_definition = ecs.Ec2TaskDefinition(self, "AWSGrocery_TaskDefinition")
 
         #######################################################################
-        # 5. Allow this script (boto3) to read secrets
-        #######################################################################
-
-        task_definition.add_to_task_role_policy(
-            iam.PolicyStatement(
-                actions=["secretsmanager:GetSecretValue"],
-                resources=[
-                    f"arn:aws:secretsmanager:{self.region}:{self.account}:secret:*"
-                ],
-            )
-        )
-
-        #######################################################################
-        # 6. S3 Bucket
+        # 5. S3 Bucket
         #######################################################################
 
         bucket = s3.Bucket(
@@ -150,27 +137,38 @@ class AWSGroceryStack(Stack):
         bucket.grant_read_write(task_definition.task_role)
 
         #######################################################################
-        # 7. Define secrets and allow reading
+        # 6. Define secrets and allow reading
         #######################################################################
 
-        jwt_secret = secretsmanager.Secret.from_secret_partial_arn(
-            self,
-            "JwtSecret",
-            f"arn:aws:secretsmanager:{self.region}:{self.account}:secret:aws-grocery-jwt-secret",
+        jwt_secret = secretsmanager.Secret.from_secret_name_v2(
+            self, "JwtSecret", "aws-grocery-jwt-secret"
         )
 
-        postgres_uri = secretsmanager.Secret.from_secret_partial_arn(
-            self,
-            "PostgresUriSecret",  # Eigene Construct-ID!
-            f"arn:aws:secretsmanager:{self.region}:{self.account}:secret:aws-grocery-postgres-uri",
+        postgres_uri = secretsmanager.Secret.from_secret_name_v2(
+            self, "PostgresUriSecret", "aws-grocery-postgres-uri"
         )
 
-        execution_role = task_definition.obtain_execution_role()
-        jwt_secret.grant_read(execution_role)
-        postgres_uri.grant_read(execution_role)
+        # Für deinen Python-Code im Container (boto3)
+        task_definition.add_to_task_role_policy(
+            iam.PolicyStatement(
+                actions=["secretsmanager:GetSecretValue"],
+                resources=[
+                    f"arn:aws:secretsmanager:{self.region}:{self.account}:secret:*"
+                ],
+            )
+        )
+
+        task_definition.add_to_execution_role_policy(
+            iam.PolicyStatement(
+                actions=["secretsmanager:GetSecretValue"],
+                resources=[
+                    f"arn:aws:secretsmanager:{self.region}:{self.account}:secret:*"
+                ],
+            )
+        )
 
         #######################################################################
-        # 8. The grocery_app container
+        # 7. The grocery_app container
         #######################################################################
 
         container = task_definition.add_container(
@@ -181,6 +179,7 @@ class AWSGroceryStack(Stack):
             memory_limit_mib=512,
             environment={
                 **dict(dotenv_values("./.env")),  # ./infrastructure/.env
+                "S3_BUCKET_NAME": bucket.bucket_name,  # name passed without me ever seeing / setting it :D
             },
             secrets={
                 "DB_SECRET": ecs.Secret.from_secrets_manager(db_instance.secret),
@@ -194,7 +193,7 @@ class AWSGroceryStack(Stack):
         )
 
         #######################################################################
-        # 9. The service overlooking start, re-start and monitoring
+        # 8. The service overlooking start, re-start and monitoring
         #######################################################################
 
         ecs_service = ecs.Ec2Service(
@@ -208,7 +207,7 @@ class AWSGroceryStack(Stack):
         )
 
         #######################################################################
-        # 10. Add autoscaling
+        # 9. Add autoscaling
         #######################################################################
 
         scaling = ecs_service.auto_scale_task_count(
@@ -231,14 +230,14 @@ class AWSGroceryStack(Stack):
         )
 
         #######################################################################
-        # 11. Connect RDS to ECS and cluster
+        # 10. Connect RDS to ECS and cluster
         #######################################################################
 
         db_instance.connections.allow_default_port_from(ecs_service)
         db_instance.connections.allow_default_port_from(cluster)
 
         #######################################################################
-        # 12. Create loadbalancer
+        # 11. Create loadbalancer
         #######################################################################
 
         alb = elbv2.ApplicationLoadBalancer(
@@ -252,7 +251,7 @@ class AWSGroceryStack(Stack):
         listener = alb.add_listener("HttpListener", port=80, open=True)
 
         #######################################################################
-        # 13. Register ECS service at loadbalancer
+        # 12. Register ECS service at loadbalancer
         #######################################################################
 
         listener.add_targets(
@@ -264,7 +263,7 @@ class AWSGroceryStack(Stack):
         )
 
         #######################################################################
-        # 14. Create some output
+        # 13. Create some output
         #######################################################################
 
         CfnOutput(
