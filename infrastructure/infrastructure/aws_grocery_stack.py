@@ -157,6 +157,10 @@ class AWSGroceryStack(Stack):
             self, "JwtSecret", "aws-grocery-jwt-secret"
         )
 
+        postgres_uri = secretsmanager.Secret.from_secret_name_v2(
+            self, "JwtSecret", "aws-grocery-postgres-uri"
+        )
+
         container = task_definition.add_container(
             "AWSGrocery_Web",
             image=ecs.ContainerImage.from_asset(
@@ -167,7 +171,8 @@ class AWSGroceryStack(Stack):
                 **dict(dotenv_values("./.env")),  # ./infrastructure/.env
             },
             secrets={
-                "POSTGRES_UI": ecs.Secret.from_secrets_manager(db_instance.secret),
+                "DB_SECRET": ecs.Secret.from_secrets_manager(db_instance.secret),
+                "POSTGRES_URI": ecs.Secret.from_secrets_manager(postgres_uri),
                 "JWT_SECRET_KEY": ecs.Secret.from_secrets_manager(jwt_secret),
             },
             logging=ecs.LogDrivers.aws_logs(stream_prefix="AWSGrocery"),
