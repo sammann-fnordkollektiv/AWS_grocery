@@ -141,9 +141,7 @@ class AWSGroceryStack(Stack):
             self,
             "AWSGrocery_Bucket",
             block_public_access=s3.BlockPublicAccess.BLOCK_ALL,  # private
-            # region?
             versioned=True,  # versioned
-            # access? grand read write to task definition?
             encryption=s3.BucketEncryption.S3_MANAGED,
             removal_policy=RemovalPolicy.DESTROY,  # Testing, delete on cdk destory
             auto_delete_objects=True,  # Testing, delete on cdk destory
