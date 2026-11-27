@@ -1,0 +1,24 @@
+[alias]
+	br = branch
+	ci = commit
+	co = checkout
+	comalnoedit = commit --all --amend --no-edit
+	diffi = diff --cached
+	gaa = add --all
+	ga = add
+	gb = branch
+	gcb = checkout -b
+	gc = commit -m
+	gco = checkout
+	gd = diff
+	gds = diff --stat
+	glog = log --oneline --graph --decorate -n 15
+	gl = pull
+	gpf = push --force-with-lease
+	gp = push
+	gs = status -s
+	logsig = log --oneline --show-signature
+	lo = log --oneline
+	pu = push
+	s = status
+	st = status
