@@ -1,5 +1,14 @@
 # sammann-fnordkollektiv/AWS_Grocery
 
+# Overview
+
+* [Have a look at AWS Grocery](http://awsgro-awsgr-gmttnrqhecoa-1107404470.eu-central-1.elb.amazonaws.com/store)
+* [Check the respective GitHub.com repoository](https://github.com/sammann-fnordkollektiv/AWS_grocery)(Screenshots in `./tests/`):
+* Exercises:
+  * [x] "... All those moments (before versioning) will be lost in time, like [tears in the rain](https://www.youtube.com/watch?v=HU7Ga7qTLDU)..."
+  * [x] [Move all to AWS](https://academy.masterschool.com/ns/books/published/swe/Cloud/SettingUpInfrastructureWithTerraformOrAWSCDK_de/5-DeployInfrastructure.html)
+  * [ ] [Move avatars to S3](https://academy.masterschool.com/ns/books/published/swe/Cloud/IntegratingS3WithEC2HostedApplication_de/1-OverviewAndTask.html)
+  * ...
 * [x] Leave fork network to [trigger heatmap](https://docs.github.com/en/account-and-profile/reference/profile-contributions-reference).
 * [x] Reference to original repository: https://github.com/AlejandroRomanIbanez/AWS_grocery
 * [x] Set default branch to `main`
@@ -7,17 +16,17 @@
 * [x] Setup personal development environment
 	* [x] [Codium](https://vscodium.com/)
 	* [x] [direnv](https://direnv.net/docs/installation.html)
-	* [x] [AWS Login]
+	* [x] [AWS Login](https://github.com/sammann-fnordkollektiv/AWS_grocery/blob/main/.envrc)
   * [x] Automate backups
     * [x] rsync
-    * [x] restig
+    * [x] restic
   * [x] Refactor to common.sh
-* [x] Do exercises. (see screenshots of succes in `./tests`)
-* [ ] Inform tutors, that commits to forks are not counted by heatmap
+* [x] Do exercises. (see above and screenshots of succes in `./tests`)
+* [x] Inform tutors, that commits to forks are not counted by heatmap
 
 ## TODOS
 
-* [ ] Extend run-more-securely.py to run on AWS _and_ locally. compose.yaml
+* [ ] Extend run-more-securely.py to run on AWS _and_ locally. -> compose.yaml
 
 ## Learnings
 
