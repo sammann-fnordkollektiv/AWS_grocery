@@ -1,6 +1,8 @@
 #!/bin/bash
 
-OUTPUTS_FILE="env/outputs.json"
+source "../scripts/common.sh"
+
+OUTPUTS_FILE="../env/outputs.json"
 README_FILE="../README.md"
 
 cdk deploy \
