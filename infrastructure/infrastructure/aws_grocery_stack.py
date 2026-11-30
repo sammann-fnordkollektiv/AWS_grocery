@@ -183,7 +183,7 @@ class AWSGroceryStack(Stack):
             image=ecs.ContainerImage.from_asset(
                 directory="..", file="./backend/Dockerfile"
             ),
-            memory_limit_mib=512,
+            memory_limit_mib=385,
             environment={
                 **dict(dotenv_values("./.env")),  # ./infrastructure/.env
                 "S3_BUCKET_NAME": bucket.bucket_name,  # name passed without me ever seeing / setting it :D
