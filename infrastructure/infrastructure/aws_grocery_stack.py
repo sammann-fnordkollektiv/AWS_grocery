@@ -141,8 +141,10 @@ class AWSGroceryStack(Stack):
         # 6. Define secrets and allow reading
         #######################################################################
 
-        jwt_secret = secretsmanager.Secret.from_secret_name_v2(
-            self, "JwtSecret", "aws-grocery-jwt-secret"
+        jwt_secret = secretsmanager.Secret.from_secret_complete_arn(
+            self,
+            "JwtSecret",
+            "arn:aws:secretsmanager:eu-central-1:304588611738:secret:aws-grocery-jwt-secret-y1W40k",
         )
 
         postgres_uri_secret = secretsmanager.Secret(
