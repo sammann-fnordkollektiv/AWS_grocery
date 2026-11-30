@@ -24,6 +24,7 @@ from aws_cdk import (
     CfnOutput,
     Duration,
     RemovalPolicy,
+    SecretValue,
     # Duration,
     Stack,
 )
@@ -144,12 +145,18 @@ class AWSGroceryStack(Stack):
             self, "JwtSecret", "aws-grocery-jwt-secret"
         )
 
-        postgres_uri = secretsmanager.Secret.from_secret_name_v2(
-            self, "PostgresUriSecret", "aws-grocery-postgres-uri"
+        postgres_uri_secret = secretsmanager.Secret(
+            self,
+            "DynamicPostgresUriSecret",
+            secret_string_value=SecretValue.unsafe_plain_text(
+                f"postgresql://grocery_user:"
+                f"{db_instance.secret.secret_value_from_json('password').unsafe_unwrap()}"
+                f"@{db_instance.db_instance_endpoint_address}:"
+                f"{db_instance.db_instance_endpoint_port}/grocerymate_db"
+            ),
         )
 
-        # Für deinen Python-Code im Container (boto3)
-        task_definition.add_to_task_role_policy(
+        task_definition.add_to_task_role_policy(  # for run_more_securely.py
             iam.PolicyStatement(
                 actions=["secretsmanager:GetSecretValue"],
                 resources=[
@@ -180,10 +187,11 @@ class AWSGroceryStack(Stack):
             environment={
                 **dict(dotenv_values("./.env")),  # ./infrastructure/.env
                 "S3_BUCKET_NAME": bucket.bucket_name,  # name passed without me ever seeing / setting it :D
+                "DB_NAME": "grocerymate_db",
             },
             secrets={
                 "DB_SECRET": ecs.Secret.from_secrets_manager(db_instance.secret),
-                "POSTGRES_URI": ecs.Secret.from_secrets_manager(postgres_uri),
+                "POSTGRES_URI": ecs.Secret.from_secrets_manager(postgres_uri_secret),
                 "JWT_SECRET_KEY": ecs.Secret.from_secrets_manager(jwt_secret),
             },
             logging=ecs.LogDrivers.aws_logs(stream_prefix="AWSGrocery"),
@@ -233,7 +241,6 @@ class AWSGroceryStack(Stack):
         # 10. Connect RDS to ECS and cluster
         #######################################################################
 
-        db_instance.connections.allow_default_port_from(ecs_service)
         db_instance.connections.allow_default_port_from(cluster)
 
         #######################################################################
@@ -259,7 +266,12 @@ class AWSGroceryStack(Stack):
             port=5000,
             protocol=elbv2.ApplicationProtocol.HTTP,
             targets=[ecs_service],
-            health_check=elbv2.HealthCheck(path="/", interval=Duration.seconds(30)),
+            deregistration_delay=Duration.seconds(10),
+            health_check=elbv2.HealthCheck(
+                path="/",
+                interval=Duration.seconds(15),
+                healthy_threshold_count=2,
+            ),
         )
 
         #######################################################################
