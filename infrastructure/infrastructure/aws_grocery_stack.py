@@ -191,6 +191,7 @@ class AWSGroceryStack(Stack):
             environment={
                 "DEPLOYMENT_ENV": "production",
                 "S3_BUCKET_NAME": bucket.bucket_name,
+                "USE_S3_STORAGE": "true",
             },
             secrets={
                 "DB_SECRET": ecs.Secret.from_secrets_manager(db_instance.secret),
