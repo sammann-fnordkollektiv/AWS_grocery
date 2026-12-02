@@ -130,7 +130,7 @@ class AWSGroceryStack(Stack):
             self,
             "AWSGrocery_Bucket",
             block_public_access=s3.BlockPublicAccess.BLOCK_ALL,  # private
-            versioned=False,  # do not version, then destroying works
+            versioned=False,  # do not version, then rollback works
             encryption=s3.BucketEncryption.S3_MANAGED,
             removal_policy=RemovalPolicy.DESTROY,  # Testing, delete on cdk destory
             auto_delete_objects=True,  # Testing, delete on cdk destory
@@ -193,6 +193,7 @@ class AWSGroceryStack(Stack):
                 "AWS_DEFAULT_REGION": self.region,
                 "SECRET_ID_JWT_SECRET_KEY": "aws-grocery-jwt-secret",
                 "S3_BUCKET_NAME": bucket.bucket_name,
+                "S3_REGION": self.region,
                 "USE_S3_STORAGE": "true",
                 "DB_NAME": "grocerymate_db",
             },
