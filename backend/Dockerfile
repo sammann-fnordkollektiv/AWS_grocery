@@ -3,15 +3,16 @@
 ################################################################################
 # Most lightweight python 3.11. available. 
 # Security: Version pinning with 3.11.18
-FROM python:3.11.18-alpine3.24 AS buildtime
+FROM python:3.11.18-slim-bookworm AS buildtime
 
 # Optimize: Setting up a venv in buildtime makes COPY into runtime faster
 ENV VIRTUAL_ENV=/opt/venv \
     PATH="/opt/venv/bin:$PATH"
 
 # Security: Build with app user to minimize risks from unknown dependencies
-RUN addgroup -S appuser \
-    && adduser -S -G appuser -h /home/appuser appuser \
+RUN groupadd --system appuser \
+    && useradd --system --gid appuser --home-dir /home/appuser \
+    --create-home appuser \
     && install -d -o appuser -g appuser /opt/venv /app
 
 WORKDIR /app
@@ -31,7 +32,7 @@ COPY --chown=appuser:appuser frontend/ /app/frontend/
 # RUNTIME
 ################################################################################
 
-FROM python:3.11.18-alpine3.24 AS runtime
+FROM python:3.11.18-slim-bookworm AS runtime
 
 # Do not write pyc and save space: PYTHONDONTWRITEBYTECODE=1
 # Optimize Logging (disable buffering): PYTHONUNBUFFERED=1
@@ -44,8 +45,9 @@ ENV VIRTUAL_ENV=/opt/venv \
 ARG APP_UID=1000
 ARG APP_GID=1000
 
-RUN addgroup -S -g "$APP_GID" appuser \
-    && adduser -S -u "$APP_UID" -G appuser -h /home/appuser appuser \
+RUN groupadd --system --gid "$APP_GID" appuser \
+    && useradd --system --uid "$APP_UID" --gid appuser \
+    --home-dir /home/appuser --create-home appuser \
     && install -d -o appuser -g appuser /app/backend/logs
 
 WORKDIR /app/backend
