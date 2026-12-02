@@ -302,7 +302,7 @@ class AWSGroceryStack(Stack):
         # 14. Configure S3 bucket
         #######################################################################
 
-        folder_key = "avatar/"
+        folder_key = "avatars/"
 
         cr.AwsCustomResource(
             self,
