@@ -7,3 +7,5 @@ venv/
 AWS_grocery.code-workspace
 **/.scripts/
 **/env/
+.vscode
+
