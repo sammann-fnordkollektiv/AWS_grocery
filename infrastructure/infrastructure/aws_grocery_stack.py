@@ -47,6 +47,7 @@ from aws_cdk import (
     aws_s3 as s3,
 )
 from aws_cdk import aws_secretsmanager as secretsmanager
+from aws_cdk import custom_resources as cr
 from constructs import Construct
 from dotenv import dotenv_values
 
@@ -138,8 +139,6 @@ class AWSGroceryStack(Stack):
 
         Tags.of(bucket).add("Name", "grocerymate-avatars")
         Tags.of(bucket).add("Environment", "Dev")
-
-        bucket.grant_read_write(task_definition.task_role)
 
         #######################################################################
         # 6. Define secrets and allow reading
@@ -290,3 +289,42 @@ class AWSGroceryStack(Stack):
             value=alb.load_balancer_dns_name,
             description="Public URL of load balancer",
         )
+
+        #######################################################################
+        # 14. Configure S3 bucket
+        #######################################################################
+
+        folder_key = "avatar/"
+
+        cr.AwsCustomResource(
+            self,
+            "AWSGrocery_S3_Avatar_Folder",
+            on_create=cr.AwsSdkCall(
+                service="S3",
+                action="putObject",
+                parameters={
+                    "Bucket": bucket.bucket_name,
+                    "Key": folder_key,
+                },
+                physical_resource_id=cr.PhysicalResourceId.of(
+                    f"{bucket.bucket_name}/{folder_key}"
+                ),
+            ),
+            on_delete=cr.AwsSdkCall(
+                service="S3",
+                action="deleteObject",
+                parameters={
+                    "Bucket": bucket.bucket_name,
+                    "Key": folder_key,
+                },
+            ),
+            policy=cr.AwsCustomResourcePolicy.from_sdk_calls(
+                resources=[bucket.arn_for_objects(folder_key)]
+            ),
+        )
+
+        #######################################################################
+        # 15. Set IAM role for ec2 on bucket
+        #######################################################################
+
+        bucket.grant_read_write(task_definition.task_role)
