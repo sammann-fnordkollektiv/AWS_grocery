@@ -49,7 +49,6 @@ from aws_cdk import (
 from aws_cdk import aws_secretsmanager as secretsmanager
 from aws_cdk import custom_resources as cr
 from constructs import Construct
-from dotenv import dotenv_values
 
 
 class AWSGroceryStack(Stack):
@@ -190,9 +189,8 @@ class AWSGroceryStack(Stack):
             ),
             memory_limit_mib=385,
             environment={
-                **dict(dotenv_values("./.env")),  # ./infrastructure/.env
-                "S3_BUCKET_NAME": bucket.bucket_name,  # name passed without me ever seeing / setting it :D
-                "DB_NAME": "grocerymate_db",
+                "DEPLOYMENT_ENV": "production",
+                "S3_BUCKET_NAME": bucket.bucket_name,
             },
             secrets={
                 "DB_SECRET": ecs.Secret.from_secrets_manager(db_instance.secret),
