@@ -2,7 +2,7 @@
 
 # Overview
 
-* [Have a look at AWS Grocery](http://AWSGro-AWSGr-DTr8b9Opn1ql-1497532113.eu-central-1.elb.amazonaws.com/store)
+* [Have a look at AWS Grocery](AWSGro-AWSGr-p5js7m0pubza-1912199709.eu-central-1.elb.amazonaws.com/store)
 * [Check the respective GitHub.com repository](https://github.com/sammann-fnordkollektiv/AWS_grocery)(Screenshots in `./tests/`):
 * Exercises:
   * [x] "... All those moments (before versioning) will be lost in time, like [tears in the rain](https://www.youtube.com/watch?v=HU7Ga7qTLDU)..."
