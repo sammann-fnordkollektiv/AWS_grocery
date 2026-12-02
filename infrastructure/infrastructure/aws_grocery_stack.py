@@ -27,6 +27,7 @@ from aws_cdk import (
     SecretValue,
     # Duration,
     Stack,
+    Tags,
 )
 from aws_cdk import (
     aws_ec2 as ec2,
@@ -134,6 +135,9 @@ class AWSGroceryStack(Stack):
             removal_policy=RemovalPolicy.DESTROY,  # Testing, delete on cdk destory
             auto_delete_objects=True,  # Testing, delete on cdk destory
         )
+
+        Tags.of(bucket).add("Name", "grocerymate-avatars")
+        Tags.of(bucket).add("Environment", "Dev")
 
         bucket.grant_read_write(task_definition.task_role)
 
