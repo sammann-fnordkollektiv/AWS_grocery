@@ -217,6 +217,9 @@ class AWSGroceryStack(Stack):
             min_healthy_percent=0,
         )
 
+        ecs_service.node.add_dependency(db_instance)  # cluster waits
+        ecs_service.node.add_dependency(postgres_uri_secret)  # cluster waits
+
         #######################################################################
         # 9. Add autoscaling
         #######################################################################
