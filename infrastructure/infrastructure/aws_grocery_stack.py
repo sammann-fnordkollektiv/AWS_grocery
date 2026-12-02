@@ -189,9 +189,12 @@ class AWSGroceryStack(Stack):
             ),
             memory_limit_mib=385,
             environment={
-                "DEPLOYMENT_ENV": "production",
+                "DEPLOYMENT_ENV": "development",
+                "AWS_DEFAULT_REGION": self.region,
+                "SECRET_ID_JWT_SECRET_KEY": "aws-grocery-jwt-secret",
                 "S3_BUCKET_NAME": bucket.bucket_name,
                 "USE_S3_STORAGE": "true",
+                "DB_NAME": "grocerymate_db",
             },
             secrets={
                 "DB_SECRET": ecs.Secret.from_secrets_manager(db_instance.secret),
