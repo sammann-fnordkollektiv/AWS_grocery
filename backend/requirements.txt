@@ -45,7 +45,6 @@ pymupdf==2.2
 pymupdf4llm==2.2
 pymupdf_layout==2.2
 python-dateutil==2.9.0.post0
-python-dotenv==1.0.1
 PyYAML==6.0.4
 requests==2.32.3
 s3transfer==0.10.2
