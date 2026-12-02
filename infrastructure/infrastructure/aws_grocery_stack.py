@@ -274,8 +274,10 @@ class AWSGroceryStack(Stack):
             deregistration_delay=Duration.seconds(10),
             health_check=elbv2.HealthCheck(
                 path="/",
-                interval=Duration.seconds(15),
+                interval=Duration.seconds(30),
+                timeout=Duration.seconds(10),
                 healthy_threshold_count=2,
+                unhealthy_threshold_count=5,
             ),
         )
 
