@@ -3,6 +3,7 @@ import os
 
 import aws_cdk as cdk
 from infrastructure.aws_grocery_stack import AWSGroceryStack
+from infrastructure.hello_cdk_stack import HelloCdkStack
 
 app = cdk.App()
 AWSGroceryStack(
@@ -21,5 +22,7 @@ AWSGroceryStack(
     # env=cdk.Environment(account='123456789012', region='us-east-1'),
     # For more information, see https://docs.aws.amazon.com/cdk/latest/guide/environments.html
 )
+
+HelloCdkStack(app, "HelloStack")
 
 app.synth()
