@@ -62,3 +62,23 @@ command.
  * `cdk docs`        open CDK documentation
 
 Enjoy!
+Avatar-/Bildverarbeitung
+Last ist bursty: manche Tage viele Uploads, dann wieder kaum
+Kein User wartet aktiv auf das fertige Thumbnail → asynchron gut geeignet
+Geplante Wartungsjobs (EventBridge + Lambda)
+Nachts alte Sessions/Tokens aufräumen
+Reports generieren, Logs aggregieren
+Analytics-/Reporting-APIs
+Manager ruft einmal am Tag eine Umsatz-Auswertung ab
+Kein Grund, dafür die Haupt-App skalieren zu müssen
+EC2/Container (Monolith):
+- Login / Auth
+- Produktkatalog
+- Warenkorb
+- Checkout
+- Benutzerprofil (ohne Bildverarbeitung)
+
+Serverless-Komponenten:
+- S3 + Lambda: Avatar-/Bildverarbeitung
+- EventBridge + Lambda: Wartungsjobs (Cleanup, Reports, Archiving)
+- API Gateway + Lambda (+ optional DynamoDB): Analytics-/Reporting-APIs
