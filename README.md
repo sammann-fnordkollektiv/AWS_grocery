@@ -3,6 +3,7 @@
 # Overview
 
 * [Have a look at AWS Grocery](AWSGro-AWSGr-p5js7m0pubza-1912199709.eu-central-1.elb.amazonaws.com/store)
+* [My Hello World Endpoint](https://rek77u56af.execute-api.eu-central-1.amazonaws.com/prod/hello)
 * [Check the respective GitHub.com repository](https://github.com/sammann-fnordkollektiv/AWS_grocery)(Screenshots in `./tests/`):
 * Exercises:
   * [x] "... All those moments (before versioning) will be lost in time, like [tears in the rain](https://www.youtube.com/watch?v=HU7Ga7qTLDU)..."

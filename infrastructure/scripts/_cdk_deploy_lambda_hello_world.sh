@@ -13,6 +13,6 @@ ENDPOINT=$(python3 -c \
   'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["HelloEndpoint"])' \
   "$OUTPUTS_FILE" "$STACK_NAME")
 
-sed -i.bak -E \
+sed -i -E \
   "/My Hello World Endpoint/s|https?://[^)]*|${ENDPOINT}|g" \
   "$README_FILE"
