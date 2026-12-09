@@ -402,3 +402,10 @@ class AWSGroceryStack(Stack):
                 "dev",  # FIXME make variable
             ),
         )
+
+        CfnOutput(
+            self,
+            "StatsApiUrl",
+            value=f"{stats_api.url}stats",
+            description="URL for GET /stats",
+        )
