@@ -1,9 +1,13 @@
 import json
+import logging
 import os
 from datetime import UTC, datetime
 
 import boto3
 import psycopg2
+
+logger = logging.getLogger()
+logger.setLevel(logging.INFO)
 
 HEADERS = {
     "Content-Type": "application/json",
@@ -46,11 +50,12 @@ def lambda_handler(event, context):
             },
         )
 
-    except Exception:
+    except psycopg2.Error:
+        logger.exception("Database operation failed")
         return response(
-            500,
+            503,
             {
-                "error": "Statistics could not be called.",
+                "error": "Database unavailable.",
                 "databaseStatus": "unavailable",
                 "timestamp": datetime.now(UTC).isoformat(),
             },
