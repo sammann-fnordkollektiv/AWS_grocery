@@ -31,7 +31,7 @@ API_URL=$(python3 -c \
   "${OUTPUTS_FILE}" "${STACK_NAME}")
 
 warn "Testing ${API_URL}"  \
-&& info "curl --fail-with-body --show-error ${API_URL}"
-&& curl --fail-with-body --show-error "$API_URL"
-&& nice "\n[NICE]: API erreichbar."
-|| fail "\n[FAIL]: API nicht erreichbar!"
+&& info "curl --fail-with-body --show-error ${API_URL}" \
+&& curl --fail-with-body --show-error "$API_URL" \
+&& nice "API erreichbar." \
+|| fail "API nicht erreichbar!"
