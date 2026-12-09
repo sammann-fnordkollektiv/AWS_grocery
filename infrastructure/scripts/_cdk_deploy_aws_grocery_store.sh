@@ -15,12 +15,23 @@ cdk deploy \
   --concurrency 3 \
   "${FLAGS[@]}" \
   "$STACK_NAME" \
-&& nice "Deployment was successful. Outputs written to ${OUTPUTS_FILE}" \
-&& NEW_DNS=$(python3 -c \
+&& nice "Deployment was successful. Outputs written to ${OUTPUTS_FILE}"
+
+warn "Updating README.md"
+NEW_DNS=$(python3 -c \
   'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["LoadBalancerDNS"])' \
   "$OUTPUTS_FILE" "$STACK_NAME") \
-&& sed -i.bak -E \
+&& sed -i -E \
   "s|http://[a-zA-Z0-9.-]+\.elb\.amazonaws\.com|http://${NEW_DNS}|g" \
   "$README_FILE" \
-&& rm -f "${README_FILE}.bak" \
 && nice "README.md updated with http://${NEW_DNS}"
+
+API_URL=$(python3 -c \
+  'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["StatsApiUrl"])' \
+  "${OUTPUTS_FILE}" "${STACK_NAME}")
+
+warn "Testing ${API_URL}"  \
+&& info "curl --fail-with-body --show-error ${API_URL}"
+&& curl --fail-with-body --show-error "$API_URL"
+&& nice "\n[NICE]: API erreichbar."
+|| fail "\n[FAIL]: API nicht erreichbar!"
