@@ -156,7 +156,7 @@ class AWSGroceryStack(Stack):
 
         postgres_uri_secret = secretsmanager.Secret(
             self,
-            "DynamicPostgresUriSecret",
+            "AWSGrocery_PostgresUriSecret",
             secret_string_value=SecretValue.unsafe_plain_text(
                 f"postgresql://grocery_user:"
                 f"{db_instance.secret.secret_value_from_json('password').unsafe_unwrap()}"
@@ -240,14 +240,14 @@ class AWSGroceryStack(Stack):
         )
 
         scaling.scale_on_cpu_utilization(
-            "CpuScaling",
+            "AWSGrocery_CpuScaling",
             target_utilization_percent=70,  # TODO parametrize?
             scale_in_cooldown=Duration.seconds(60),
             scale_out_cooldown=Duration.seconds(60),
         )
 
         scaling.scale_on_memory_utilization(
-            "MemoryScaling",
+            "AWSGrocery_MemoryScaling",
             target_utilization_percent=75,  # TODO parametrize?
             scale_in_cooldown=Duration.seconds(60),
             scale_out_cooldown=Duration.seconds(60),
@@ -311,7 +311,7 @@ class AWSGroceryStack(Stack):
 
         cr.AwsCustomResource(
             self,
-            "AWSGrocery_S3_Avatar_Folder",
+            "AWSGrocery_S3AvatarFolder",
             on_create=cr.AwsSdkCall(
                 service="S3",
                 action="putObject",
@@ -348,7 +348,7 @@ class AWSGroceryStack(Stack):
 
         execution_role = iam.Role(
             self,
-            "StatsLambdaExecutionRole",
+            "AWSGrocery_LambdaStatFunctionExecutionRole",
             assumed_by=iam.ServicePrincipal("lambda.amazonaws.com"),
             managed_policies=[
                 iam.ManagedPolicy.from_aws_managed_policy_name(
@@ -359,7 +359,7 @@ class AWSGroceryStack(Stack):
 
         stats_lambda = lambda_.Function(
             self,
-            "Lambda_Statistikfunktion",
+            "AWSGrocery_LambdaStatFunction",
             runtime=lambda_.Runtime.PYTHON_3_11,
             handler="lambda_function.lambda_handler",
             code=lambda_.Code.from_asset("lambda_src"),
@@ -373,7 +373,7 @@ class AWSGroceryStack(Stack):
 
         stats_api = apigateway.RestApi(
             self,
-            "GrocerymateStatsApi",
+            "AWSGrocery_StatsApi",
             rest_api_name="grocerymate-stats-api",
             deploy_options=apigateway.StageOptions(
                 stage_name="dev",
