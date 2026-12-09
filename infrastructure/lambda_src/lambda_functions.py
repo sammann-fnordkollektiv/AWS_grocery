@@ -3,7 +3,6 @@ import logging
 import os
 from datetime import UTC, datetime
 
-import boto3
 import psycopg2
 
 logger = logging.getLogger()
@@ -34,7 +33,7 @@ def lambda_handler(event, context):
         )
 
         with connection.cursor() as cursor:
-            cursor.execute(cursor.execute("SELECT COUNT(*) FROM users"))
+            cursor.execute("SELECT COUNT(*) FROM users")
             registered_users = cursor.fetchone()[0]
 
             cursor.execute("SELECT COUNT(*) FROM basket_items")
