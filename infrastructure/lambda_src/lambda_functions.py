@@ -10,13 +10,6 @@ HEADERS = {
     "Access-Control-Allow-Origin": "*",
 }
 
-secrets_client = boto3.client("secretsmanager")
-
-
-def get_postgres_uri():
-    result = secrets_client.get_secret_value(SecretId=os.environ["POSTGRES_SECRET_ARN"])
-    return result["SecretString"]
-
 
 def response(status_code, payload):
     return {
@@ -31,7 +24,7 @@ def lambda_handler(event, context):
 
     try:
         connection = psycopg2.connect(
-            get_postgres_uri(),
+            os.environ["POSTGRES_URI"],
             connect_timeout=5,
             sslmode="require",
         )

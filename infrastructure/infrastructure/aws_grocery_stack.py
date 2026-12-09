@@ -367,7 +367,7 @@ class AWSGroceryStack(Stack):
             role=execution_role,
             vpc=vpc,
             environment={
-                "POSTGRES_SECRET_ARN": postgres_uri_secret.secret_arn,
+                "POSTGRES_URI": postgres_uri_secret.secret_value.unsafe_unwrap(),
             },
         )
 
