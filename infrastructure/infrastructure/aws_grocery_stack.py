@@ -29,6 +29,7 @@ from aws_cdk import (
     Stack,
     Tags,
 )
+from aws_cdk import aws_apigateway as apigateway
 from aws_cdk import (
     aws_ec2 as ec2,
 )
@@ -359,7 +360,7 @@ class AWSGroceryStack(Stack):
         stats_lambda = lambda_.Function(
             self,
             "Lambda_Statistikfunktion",
-            runtime=lambda_.Runtime.PYTHON_3_12,
+            runtime=lambda_.Runtime.PYTHON_3_11,
             handler="lambda_function.lambda_handler",
             code=lambda_.Code.from_asset("lambda_src"),
             role=execution_role,
@@ -369,3 +370,22 @@ class AWSGroceryStack(Stack):
         )
 
         postgres_uri_secret.grant_read(stats_lambda)
+
+        stats_api = apigateway.RestApi(
+            self,
+            "GrocerymateStatsApi",
+            rest_api_name="grocerymate-stats-api",
+            deploy_options=apigateway.StageOptions(
+                stage_name="dev",
+            ),
+        )
+
+        stats_resource = stats_api.root.add_resource("stats")
+
+        stats_resource.add_method(
+            "GET",
+            apigateway.LambdaIntegration(
+                stats_lambda,
+                proxy=True,
+            ),
+        )
