@@ -9,3 +9,4 @@ AWS_grocery.code-workspace
 **/env/
 .vscode
 
+**/lambda_src/psycopg2*
