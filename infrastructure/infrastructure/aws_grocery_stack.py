@@ -39,6 +39,7 @@ from aws_cdk import (
     aws_elasticloadbalancingv2 as elbv2,
 )
 from aws_cdk import aws_iam as iam
+from aws_cdk import aws_lambda as lambda_
 from aws_cdk import (
     aws_rds as rds,
 )
@@ -141,6 +142,9 @@ class AWSGroceryStack(Stack):
 
         #######################################################################
         # 6. Define secrets and allow reading
+        #
+        # jwt_secret because user login token. Not parameter.
+        #
         #######################################################################
 
         jwt_secret = secretsmanager.Secret.from_secret_complete_arn(
@@ -336,3 +340,20 @@ class AWSGroceryStack(Stack):
         #######################################################################
 
         bucket.grant_read_write(task_definition.task_role)
+
+        #######################################################################
+        # 16. Add lambda for statistics
+        #######################################################################
+
+        stats_lambda = lambda_.Function(
+            self,
+            "Lambda_Statistikfunktion",
+            runtime=lambda_.Runtime.PYTHON_3_12,
+            handler="lambda_function.lambda_handler",
+            code=lambda_.Code.from_asset("lambda_src"),
+            environment={
+                "POSTGRES_SECRET_ARN": postgres_uri_secret.secret_arn,
+            },
+        )
+
+        postgres_uri_secret.grant_read(stats_lambda)
