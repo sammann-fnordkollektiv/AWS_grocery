@@ -361,6 +361,7 @@ class AWSGroceryStack(Stack):
             self,
             "AWSGrocery_LambdaStatFunction",
             runtime=lambda_.Runtime.PYTHON_3_11,
+            timeout=Duration.seconds(15),
             handler="lambda_functions.lambda_handler",
             code=lambda_.Code.from_asset("lambda_src"),
             role=execution_role,
