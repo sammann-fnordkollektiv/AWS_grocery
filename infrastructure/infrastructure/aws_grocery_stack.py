@@ -298,9 +298,9 @@ class AWSGroceryStack(Stack):
 
         CfnOutput(
             self,
-            "LoadBalancerDNS",
-            value=alb.load_balancer_dns_name,
-            description="Public URL of load balancer",
+            "AWSGrocery_LoadBalancerDNS",
+            value=f"http://{alb.load_balancer_dns_name}",
+            description="Clickable public URL of load balancer",
         )
 
         #######################################################################
@@ -418,3 +418,7 @@ class AWSGroceryStack(Stack):
             value=f"{stats_api.url}stats",
             description="URL for GET /stats",
         )
+
+        for node in stats_api.node.find_all():
+            if isinstance(node, CfnOutput):
+                node.node.scope.node.try_remove_child(node.node.id)

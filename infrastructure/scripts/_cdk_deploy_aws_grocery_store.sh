@@ -35,8 +35,6 @@ fi
 nice "Deployment was successful. Outputs written to ${OUTPUTS_FILE}"
 
 
-echo ""
-
 if NEW_DNS=$(python3 -c \
   'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["AWSGroceryLoadBalancerDNS"])' \
   "$OUTPUTS_FILE" "$STACK_NAME") && [[ -n "$NEW_DNS" ]]; then
@@ -55,16 +53,13 @@ else
   fail "Updating README.md (could not read AWSGroceryLoadBalancerDNS from ${OUTPUTS_FILE})"
 fi
 
-echo ""
-
 if API_URL=$(python3 -c \
   'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["StatsApiUrl"])' \
   "${OUTPUTS_FILE}" "${STACK_NAME}") && [[ -n "$API_URL" ]]; then
 
-  info "Test: curl --fail-with-body --show-error ${API_URL}"
+  info "Test: curl --fail-with-body --show-error ${API_URL}" 
 
-  if curl --fail-with-body --show-error "$API_URL"; then
-    echo ""
+if curl --fail-with-body --show-error --silent "$API_URL" > /dev/null; then
     nice "API is reachable."
   else
     echo ""
