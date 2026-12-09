@@ -345,12 +345,24 @@ class AWSGroceryStack(Stack):
         # 16. Add lambda for statistics
         #######################################################################
 
+        execution_role = iam.Role(
+            self,
+            "StatsLambdaExecutionRole",
+            assumed_by=iam.ServicePrincipal("lambda.amazonaws.com"),
+            managed_policies=[
+                iam.ManagedPolicy.from_aws_managed_policy_name(
+                    "service-role/AWSLambdaBasicExecutionRole"
+                )
+            ],
+        )
+
         stats_lambda = lambda_.Function(
             self,
             "Lambda_Statistikfunktion",
             runtime=lambda_.Runtime.PYTHON_3_12,
             handler="lambda_function.lambda_handler",
             code=lambda_.Code.from_asset("lambda_src"),
+            role=execution_role,
             environment={
                 "POSTGRES_SECRET_ARN": postgres_uri_secret.secret_arn,
             },
