@@ -376,7 +376,7 @@ class AWSGroceryStack(Stack):
             "AWSGrocery_StatsApi",
             rest_api_name="grocerymate-stats-api",
             deploy_options=apigateway.StageOptions(
-                stage_name="dev",
+                stage_name="dev",  # FIXME make variable
             ),
         )
 
@@ -387,5 +387,18 @@ class AWSGroceryStack(Stack):
             apigateway.LambdaIntegration(
                 stats_lambda,
                 proxy=True,
+            ),
+        )
+
+        lambda_.CfnPermission(
+            self,
+            "AWSGrocery_LambdaInvokeFunctionPersmission",
+            action="lambda:InvokeFunction",
+            function_name=stats_lambda.function_arn,
+            principal="apigateway.amazonaws.com",
+            source_arn=stats_api.arn_for_execute_api(
+                "GET",
+                "/stats",
+                "dev",  # FIXME make variable
             ),
         )
