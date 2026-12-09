@@ -34,7 +34,7 @@ def lambda_handler(event, context):
         )
 
         with connection.cursor() as cursor:
-            cursor.execute("SELECT COUNT(*) FROM users")
+            cursor.execute(cursor.execute("SELECT COUNT(*) FROM users"))
             registered_users = cursor.fetchone()[0]
 
             cursor.execute("SELECT COUNT(*) FROM basket_items")
