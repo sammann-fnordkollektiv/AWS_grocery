@@ -365,12 +365,17 @@ class AWSGroceryStack(Stack):
             handler="lambda_functions.lambda_handler",
             code=lambda_.Code.from_asset("lambda_src"),
             role=execution_role,
+            vpc=vpc,
             environment={
                 "POSTGRES_SECRET_ARN": postgres_uri_secret.secret_arn,
             },
         )
 
         postgres_uri_secret.grant_read(stats_lambda)
+
+        db_instance.connections.allow_default_port_from(
+            stats_lambda, "Allow Lambda to connect to Postgres"
+        )
 
         stats_api = apigateway.RestApi(
             self,
