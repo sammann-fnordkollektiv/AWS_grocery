@@ -312,6 +312,34 @@ class AWSGroceryStack(Stack):
         )
 
         #######################################################################
+        # 13. Add CloudFront for HTTPS
+        #######################################################################
+
+        distribution: Distribution = cloudfront.Distribution(
+            scope=self,
+            id="AWSGrocery_CloudFront",
+            default_behavior=cloudfront.BehaviorOptions(
+                origin=origins.LoadBalancerV2Origin(
+                    load_balancer=alb,
+                    protocol_policy=cloudfront.OriginProtocolPolicy.HTTP_ONLY,
+                ),
+                viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+                allowed_methods=cloudfront.AllowedMethods.ALLOW_ALL,
+                cache_policy=cloudfront.CachePolicy.CACHING_DISABLED,
+                origin_request_policy=(
+                    cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER
+                ),
+            ),
+        )
+
+        CfnOutput(
+            scope=self,
+            id="AWSGrocery_CloudFrontURL",
+            value=f"https://{distribution.distribution_domain_name}",
+            description="HTTPS URL of the grocery app",
+        )
+
+        #######################################################################
         # 13. Create some output
         #######################################################################
 
