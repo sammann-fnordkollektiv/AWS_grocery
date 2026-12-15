@@ -198,7 +198,7 @@ class AWSGroceryStack(Stack):
             id="AWSGrocery_PostgresUriSecret",
             secret_string_value=SecretValue.unsafe_plain_text(
                 secret=f"postgresql://grocery_user:"
-                f"{db_instance.secret.secret_value_from_json('password').unsafe_unwrap()}"
+                f"{db_instance.secret.secret_value_from_json('password').to_string()}"
                 f"@{db_instance.db_instance_endpoint_address}:"
                 f"{db_instance.db_instance_endpoint_port}/grocerymate_db"
             ),
@@ -440,6 +440,12 @@ class AWSGroceryStack(Stack):
             code=lambda_.Code.from_asset(path="lambda_src"),
             role=execution_role,
             vpc=vpc,
+            # NOTE: unsafe_unwrap()? Passing the plaintext URI via environment
+            # variable is an intentional cost-saving trade-off for this
+            # learning setup. Since the VPC has nat_gateways=0, fetching the
+            # secret at runtime would require a paid Secrets Manager VPC
+            # Interface Endpoint (~$7/month). In production: Add the VPC
+            # endpoint and fetch the secret via boto3.
             environment={
                 "POSTGRES_URI": postgres_uri_secret.secret_value.unsafe_unwrap(),
             },
