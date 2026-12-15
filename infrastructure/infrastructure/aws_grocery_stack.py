@@ -114,7 +114,9 @@ class AWSGroceryStack(Stack):
             vpc_subnets=ec2.SubnetSelection(
                 subnet_type=ec2.SubnetType.PRIVATE_ISOLATED
             ),
-            credentials=rds.Credentials.from_generated_secret(username="grocery_user"),
+            credentials=rds.Credentials.from_generated_secret(
+                username="grocery_user", exclude_characters="@:/?#[]"
+            ),
             database_name="grocerymate_db",
             multi_az=False,
             removal_policy=RemovalPolicy.DESTROY,  # Testing, delete on cdk destory
