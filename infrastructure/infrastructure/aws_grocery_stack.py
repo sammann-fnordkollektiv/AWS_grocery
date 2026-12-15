@@ -122,6 +122,10 @@ class AWSGroceryStack(Stack):
             backup_retention=Duration.days(amount=0),
         )
 
+        db_instance.node.default_child.add_property_override(
+            "SkipFinalSnapshot", True
+        )  # Destroy false
+
         #######################################################################
         # 3. In public subnet create EC Cluster
         #######################################################################
