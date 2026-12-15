@@ -8,6 +8,10 @@ This stack deploys AWS_Grocery from scratch
   'cdk destroy'
 """
 
+from aws_cdk.aws_autoscaling import AutoScalingGroup
+
+from aws_cdk.aws_ecs import AsgCapacityProvider
+
 from aws_cdk import (
     CfnOutput,
     Duration,
@@ -59,6 +63,7 @@ from aws_cdk.aws_rds import DatabaseInstance
 from aws_cdk.aws_s3 import Bucket
 from aws_cdk.aws_secretsmanager import ISecret, Secret
 from constructs import Construct
+from aws_cdk import aws_autoscaling as autoscaling
 
 
 class AWSGroceryStack(Stack):
@@ -114,6 +119,7 @@ class AWSGroceryStack(Stack):
             multi_az=False,
             removal_policy=RemovalPolicy.DESTROY,  # Testing, delete on cdk destory
             storage_encrypted=True,
+            backup_retention=Duration.days(amount=0),
         )
 
         #######################################################################
@@ -121,14 +127,27 @@ class AWSGroceryStack(Stack):
         #######################################################################
 
         cluster: Cluster = ecs.Cluster(scope=self, id="EcsCluster", vpc=vpc)
-        cluster.add_capacity(
-            id="AWSGrocery_AutoScalingGroupCapacity",
-            instance_type=ec2.InstanceType(instance_type_identifier="t3.micro"),
+
+        asg: AutoScalingGroup = autoscaling.AutoScalingGroup(
+            scope=self,
+            id="AWSGrocery_ASG",
+            vpc=vpc,
+            instance_type=ec2.InstanceType("t3.micro"),
+            machine_image=ecs.EcsOptimizedImage.amazon_linux2023(),
             min_capacity=1,
             max_capacity=3,
             vpc_subnets=ec2.SubnetSelection(subnet_type=ec2.SubnetType.PUBLIC),
             associate_public_ip_address=True,
         )
+
+        capacity_provider: AsgCapacityProvider = ecs.AsgCapacityProvider(
+            scope=self,
+            id="AWSGrocery_CapacityProvider",
+            auto_scaling_group=asg,
+            enable_managed_draining=False,
+        )
+
+        cluster.add_asg_capacity_provider(capacity_provider)
 
         #######################################################################
         # 4. In EC Cluster create grocery_app container with tasks and service
@@ -170,7 +189,7 @@ class AWSGroceryStack(Stack):
             secret_name=jwt_secret_secret_name,
         )
 
-        postgres_uri_secret: Secret = secretsmanager.Secret(
+        postgres_uri_secret = secretsmanager.Secret(
             scope=self,
             id="AWSGrocery_PostgresUriSecret",
             secret_string_value=SecretValue.unsafe_plain_text(
