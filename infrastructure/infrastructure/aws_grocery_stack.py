@@ -340,7 +340,7 @@ class AWSGroceryStack(Stack):
         )
 
         #######################################################################
-        # 13. Create some output
+        # 14. Create some output
         #######################################################################
 
         CfnOutput(
@@ -351,7 +351,7 @@ class AWSGroceryStack(Stack):
         )
 
         #######################################################################
-        # 14. Configure S3 bucket
+        # 15. Configure S3 bucket
         #######################################################################
 
         folder_key = "avatars/"
@@ -384,13 +384,13 @@ class AWSGroceryStack(Stack):
         )
 
         #######################################################################
-        # 15. Set IAM role for ec2 on bucket
+        # 16. Set IAM role for ec2 on bucket
         #######################################################################
 
         bucket.grant_read_write(identity=task_definition.task_role)
 
         #######################################################################
-        # 16. Add lambda for statistics
+        # 17. Add lambda for statistics
         #######################################################################
 
         execution_role: Role = iam.Role(
