@@ -8,32 +8,6 @@ This stack deploys AWS_Grocery from scratch
   'cdk destroy'
 """
 
-from aws_cdk.aws_ecs import Ec2Service
-from typing import Any
-
-from aws_cdk.aws_secretsmanager import ISecret
-
-from aws_cdk.aws_lambda import Function
-
-from aws_cdk.aws_iam import Role
-
-from aws_cdk.aws_apigateway import Resource
-
-from aws_cdk.aws_apigateway import RestApi
-
-from aws_cdk.aws_ecs import ScalableTaskCount
-
-from aws_cdk.aws_ecs import ContainerDefinition
-
-from aws_cdk.aws_secretsmanager import Secret
-
-from aws_cdk.aws_ecs import Cluster
-
-from aws_cdk.aws_ecs import Ec2TaskDefinition
-
-from aws_cdk.aws_s3 import Bucket
-
-
 from aws_cdk import (
     CfnOutput,
     Duration,
@@ -65,13 +39,25 @@ from aws_cdk import (
 )
 from aws_cdk import aws_secretsmanager as secretsmanager
 from aws_cdk import custom_resources as cr
+from aws_cdk.aws_apigateway import Resource, RestApi
 from aws_cdk.aws_cloudfront import Distribution
 from aws_cdk.aws_ec2 import Vpc
+from aws_cdk.aws_ecs import (
+    Cluster,
+    ContainerDefinition,
+    Ec2Service,
+    Ec2TaskDefinition,
+    ScalableTaskCount,
+)
 from aws_cdk.aws_elasticloadbalancingv2 import (
     ApplicationListener,
     ApplicationLoadBalancer,
 )
+from aws_cdk.aws_iam import Role
+from aws_cdk.aws_lambda import Function
 from aws_cdk.aws_rds import DatabaseInstance
+from aws_cdk.aws_s3 import Bucket
+from aws_cdk.aws_secretsmanager import ISecret, Secret
 from constructs import Construct
 
 
@@ -121,7 +107,8 @@ class AWSGroceryStack(Stack):
                 subnet_type=ec2.SubnetType.PRIVATE_ISOLATED
             ),
             credentials=rds.Credentials.from_generated_secret(
-                username="grocery_user", exclude_characters="@:/?#[]"
+                username="grocery_user",
+                exclude_characters='/@" :?#[]',
             ),
             database_name="grocerymate_db",
             multi_az=False,
