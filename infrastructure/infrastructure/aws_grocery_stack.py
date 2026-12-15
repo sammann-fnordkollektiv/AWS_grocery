@@ -8,6 +8,11 @@ This stack deploys AWS_Grocery from scratch
   'cdk destroy'
 """
 
+from aws_cdk.aws_ecs import Ec2Service
+from typing import Any
+
+from aws_cdk.aws_secretsmanager import ISecret
+
 from aws_cdk.aws_lambda import Function
 
 from aws_cdk.aws_iam import Role
@@ -108,7 +113,8 @@ class AWSGroceryStack(Stack):
                 version=rds.PostgresEngineVersion.VER_16
             ),
             instance_type=ec2.InstanceType.of(
-                instance_class=ec2.InstanceClass.T3, ec2.InstanceSize.MICRO
+                instance_class=ec2.InstanceClass.T3,
+                instance_size=ec2.InstanceSize.MICRO,
             ),
             vpc=vpc,
             vpc_subnets=ec2.SubnetSelection(
@@ -141,7 +147,9 @@ class AWSGroceryStack(Stack):
         # 4. In EC Cluster create grocery_app container with tasks and service
         #######################################################################
 
-        task_definition: Ec2TaskDefinition = ecs.Ec2TaskDefinition(scope=self, id="AWSGrocery_TaskDefinition")
+        task_definition: Ec2TaskDefinition = ecs.Ec2TaskDefinition(
+            scope=self, id="AWSGrocery_TaskDefinition"
+        )
 
         #######################################################################
         # 5. S3 Bucket
@@ -153,7 +161,7 @@ class AWSGroceryStack(Stack):
             block_public_access=s3.BlockPublicAccess.BLOCK_ALL,  # private
             versioned=False,  # do not version, then rollback works
             encryption=s3.BucketEncryption.S3_MANAGED,
-            removal_policy=RemovalPolicy.DESTROY,  # Testing, delete on cdk destory
+            removal_policy=RemovalPolicy.DESTROY,  # Testing, delete on cdk destroy
             auto_delete_objects=True,  # Testing, delete on cdk destory
         )
 
@@ -178,7 +186,7 @@ class AWSGroceryStack(Stack):
             id="AWSGrocery_PostgresUriSecret",
             secret_string_value=SecretValue.unsafe_plain_text(
                 secret=f"postgresql://grocery_user:"
-                f"{db_instance.secret.secret_value_from_json(key='password').unsafe_unwrap()}"
+                f"{db_instance.secret.secret_value_from_json('password').unsafe_unwrap()}"
                 f"@{db_instance.db_instance_endpoint_address}:"
                 f"{db_instance.db_instance_endpoint_port}/grocerymate_db"
             ),
@@ -223,7 +231,9 @@ class AWSGroceryStack(Stack):
             },
             secrets={
                 "DB_SECRET": ecs.Secret.from_secrets_manager(db_instance.secret),
-                "POSTGRES_URI": ecs.Secret.from_secrets_manager(secret=postgres_uri_secret),
+                "POSTGRES_URI": ecs.Secret.from_secrets_manager(
+                    secret=postgres_uri_secret
+                ),
                 "JWT_SECRET_KEY": ecs.Secret.from_secrets_manager(secret=jwt_secret),
             },
             logging=ecs.LogDrivers.aws_logs(stream_prefix="AWSGrocery"),
@@ -236,7 +246,7 @@ class AWSGroceryStack(Stack):
         # 8. The service overlooking start, re-start and monitoring
         #######################################################################
 
-        ecs_service = ecs.Ec2Service(
+        ecs_service: Ec2Service = ecs.Ec2Service(
             scope=self,
             id="AWSGrocery_AppEcsService",
             cluster=cluster,
@@ -457,7 +467,7 @@ class AWSGroceryStack(Stack):
             source_arn=stats_api.arn_for_execute_api(
                 method="GET",
                 path="/stats",
-                "dev",  # FIXME make variable
+                stage="dev",  # FIXME make variable
             ),
         )
 
