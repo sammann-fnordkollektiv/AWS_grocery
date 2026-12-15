@@ -175,10 +175,12 @@ class AWSGroceryStack(Stack):
         #
         #######################################################################
 
-        jwt_secret = secretsmanager.Secret.from_secret_complete_arn(
+        jwt_secret_secret_name: str = "aws-grocery-jwt-secret"
+
+        jwt_secret: ISecret = secretsmanager.Secret.from_secret_name_v2(
             scope=self,
             id="JwtSecret",
-            secret_complete_arn="arn:aws:secretsmanager:eu-central-1:304588611738:secret:aws-grocery-jwt-secret-y1W40k",
+            secret_name=jwt_secret_secret_name,
         )
 
         postgres_uri_secret: Secret = secretsmanager.Secret(
@@ -223,7 +225,7 @@ class AWSGroceryStack(Stack):
             environment={
                 "DEPLOYMENT_ENV": "development",
                 "AWS_DEFAULT_REGION": self.region,
-                "SECRET_ID_JWT_SECRET_KEY": "aws-grocery-jwt-secret",
+                "SECRET_ID_JWT_SECRET_KEY": jwt_secret_secret_name,
                 "S3_BUCKET_NAME": bucket.bucket_name,
                 "S3_REGION": self.region,
                 "USE_S3_STORAGE": "true",
