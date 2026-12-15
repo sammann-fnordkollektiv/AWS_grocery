@@ -6,30 +6,40 @@ This stack deploys AWS_Grocery from scratch
 * This is not for production.
 * Comment '# Testing, delete on cdk destory' destroy respective entity on
   'cdk destroy'
-
-* Learnings
-    * a) nat_gateways=1 for loading Docker images but requires EIP. Instead
-        removed subnet from vpc
-    * b) parallel: ```
-        git worktree add ../infrastructure-deploy feat-set-up-s3-bucket # current branch
-        cd ../infrastructure-deploy
-        _cdk_deploy
-        # git worktree list
-        # git worktree remove ../infrastructure-deploy
-        ```
-  * c) ...
 """
+
+from aws_cdk.aws_lambda import Function
+
+from aws_cdk.aws_iam import Role
+
+from aws_cdk.aws_apigateway import Resource
+
+from aws_cdk.aws_apigateway import RestApi
+
+from aws_cdk.aws_ecs import ScalableTaskCount
+
+from aws_cdk.aws_ecs import ContainerDefinition
+
+from aws_cdk.aws_secretsmanager import Secret
+
+from aws_cdk.aws_ecs import Cluster
+
+from aws_cdk.aws_ecs import Ec2TaskDefinition
+
+from aws_cdk.aws_s3 import Bucket
+
 
 from aws_cdk import (
     CfnOutput,
     Duration,
     RemovalPolicy,
     SecretValue,
-    # Duration,
     Stack,
     Tags,
 )
 from aws_cdk import aws_apigateway as apigateway
+from aws_cdk import aws_cloudfront as cloudfront
+from aws_cdk import aws_cloudfront_origins as origins
 from aws_cdk import (
     aws_ec2 as ec2,
 )
@@ -50,20 +60,27 @@ from aws_cdk import (
 )
 from aws_cdk import aws_secretsmanager as secretsmanager
 from aws_cdk import custom_resources as cr
+from aws_cdk.aws_cloudfront import Distribution
+from aws_cdk.aws_ec2 import Vpc
+from aws_cdk.aws_elasticloadbalancingv2 import (
+    ApplicationListener,
+    ApplicationLoadBalancer,
+)
+from aws_cdk.aws_rds import DatabaseInstance
 from constructs import Construct
 
 
 class AWSGroceryStack(Stack):
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
-        super().__init__(scope, construct_id, **kwargs)
+        super().__init__(scope, id=construct_id, **kwargs)
 
         #######################################################################
         # 1. Create one VPC with two subnets: isolated_db, loadbalancing
         #######################################################################
 
-        vpc = ec2.Vpc(
-            self,
-            "AWSGrocery_VPC",
+        vpc: Vpc = ec2.Vpc(
+            scope=self,
+            id="AWSGrocery_VPC",
             max_azs=2,
             nat_gateways=0,  # a)
             subnet_configuration=[
@@ -84,20 +101,20 @@ class AWSGroceryStack(Stack):
         # 2. In isolated_db subnet create RDS Datenbank
         #######################################################################
 
-        db_instance = rds.DatabaseInstance(
-            self,
-            "AWSGrocery_DB",
+        db_instance: DatabaseInstance = rds.DatabaseInstance(
+            scope=self,
+            id="AWSGrocery_DB",
             engine=rds.DatabaseInstanceEngine.postgres(
                 version=rds.PostgresEngineVersion.VER_16
             ),
             instance_type=ec2.InstanceType.of(
-                ec2.InstanceClass.T3, ec2.InstanceSize.MICRO
+                instance_class=ec2.InstanceClass.T3, ec2.InstanceSize.MICRO
             ),
             vpc=vpc,
             vpc_subnets=ec2.SubnetSelection(
                 subnet_type=ec2.SubnetType.PRIVATE_ISOLATED
             ),
-            credentials=rds.Credentials.from_generated_secret("grocery_user"),
+            credentials=rds.Credentials.from_generated_secret(username="grocery_user"),
             database_name="grocerymate_db",
             multi_az=False,
             removal_policy=RemovalPolicy.DESTROY,  # Testing, delete on cdk destory
@@ -108,10 +125,10 @@ class AWSGroceryStack(Stack):
         # 3. In public subnet create EC Cluster
         #######################################################################
 
-        cluster = ecs.Cluster(self, "EcsCluster", vpc=vpc)
+        cluster: Cluster = ecs.Cluster(scope=self, id="EcsCluster", vpc=vpc)
         cluster.add_capacity(
-            "AWSGrocery_AutoScalingGroupCapacity",
-            instance_type=ec2.InstanceType("t3.micro"),
+            id="AWSGrocery_AutoScalingGroupCapacity",
+            instance_type=ec2.InstanceType(instance_type_identifier="t3.micro"),
             min_capacity=1,
             max_capacity=3,
             vpc_subnets=ec2.SubnetSelection(subnet_type=ec2.SubnetType.PUBLIC),
@@ -122,15 +139,15 @@ class AWSGroceryStack(Stack):
         # 4. In EC Cluster create grocery_app container with tasks and service
         #######################################################################
 
-        task_definition = ecs.Ec2TaskDefinition(self, "AWSGrocery_TaskDefinition")
+        task_definition: Ec2TaskDefinition = ecs.Ec2TaskDefinition(scope=self, id="AWSGrocery_TaskDefinition")
 
         #######################################################################
         # 5. S3 Bucket
         #######################################################################
 
-        bucket = s3.Bucket(
-            self,
-            "AWSGrocery_Bucket",
+        bucket: Bucket = s3.Bucket(
+            scope=self,
+            id="AWSGrocery_Bucket",
             block_public_access=s3.BlockPublicAccess.BLOCK_ALL,  # private
             versioned=False,  # do not version, then rollback works
             encryption=s3.BucketEncryption.S3_MANAGED,
@@ -138,8 +155,8 @@ class AWSGroceryStack(Stack):
             auto_delete_objects=True,  # Testing, delete on cdk destory
         )
 
-        Tags.of(bucket).add("Name", "grocerymate-avatars")
-        Tags.of(bucket).add("Environment", "Dev")
+        Tags.of(scope=bucket).add(key="Name", value="grocerymate-avatars")
+        Tags.of(scope=bucket).add(key="Environment", value="Dev")
 
         #######################################################################
         # 6. Define secrets and allow reading
@@ -149,24 +166,24 @@ class AWSGroceryStack(Stack):
         #######################################################################
 
         jwt_secret = secretsmanager.Secret.from_secret_complete_arn(
-            self,
-            "JwtSecret",
-            "arn:aws:secretsmanager:eu-central-1:304588611738:secret:aws-grocery-jwt-secret-y1W40k",
+            scope=self,
+            id="JwtSecret",
+            secret_complete_arn="arn:aws:secretsmanager:eu-central-1:304588611738:secret:aws-grocery-jwt-secret-y1W40k",
         )
 
-        postgres_uri_secret = secretsmanager.Secret(
-            self,
-            "AWSGrocery_PostgresUriSecret",
+        postgres_uri_secret: Secret = secretsmanager.Secret(
+            scope=self,
+            id="AWSGrocery_PostgresUriSecret",
             secret_string_value=SecretValue.unsafe_plain_text(
-                f"postgresql://grocery_user:"
-                f"{db_instance.secret.secret_value_from_json('password').unsafe_unwrap()}"
+                secret=f"postgresql://grocery_user:"
+                f"{db_instance.secret.secret_value_from_json(key='password').unsafe_unwrap()}"
                 f"@{db_instance.db_instance_endpoint_address}:"
                 f"{db_instance.db_instance_endpoint_port}/grocerymate_db"
             ),
         )
 
         task_definition.add_to_task_role_policy(  # for run_more_securely.py
-            iam.PolicyStatement(
+            statement=iam.PolicyStatement(
                 actions=["secretsmanager:GetSecretValue"],
                 resources=[
                     f"arn:aws:secretsmanager:{self.region}:{self.account}:secret:*"
@@ -175,7 +192,7 @@ class AWSGroceryStack(Stack):
         )
 
         task_definition.add_to_execution_role_policy(
-            iam.PolicyStatement(
+            statement=iam.PolicyStatement(
                 actions=["secretsmanager:GetSecretValue"],
                 resources=[
                     f"arn:aws:secretsmanager:{self.region}:{self.account}:secret:*"
@@ -187,8 +204,8 @@ class AWSGroceryStack(Stack):
         # 7. The grocery_app container
         #######################################################################
 
-        container = task_definition.add_container(
-            "AWSGrocery_Web",
+        container: ContainerDefinition = task_definition.add_container(
+            id="AWSGrocery_Web",
             image=ecs.ContainerImage.from_asset(
                 directory="..", file="./backend/Dockerfile"
             ),
@@ -204,8 +221,8 @@ class AWSGroceryStack(Stack):
             },
             secrets={
                 "DB_SECRET": ecs.Secret.from_secrets_manager(db_instance.secret),
-                "POSTGRES_URI": ecs.Secret.from_secrets_manager(postgres_uri_secret),
-                "JWT_SECRET_KEY": ecs.Secret.from_secrets_manager(jwt_secret),
+                "POSTGRES_URI": ecs.Secret.from_secrets_manager(secret=postgres_uri_secret),
+                "JWT_SECRET_KEY": ecs.Secret.from_secrets_manager(secret=jwt_secret),
             },
             logging=ecs.LogDrivers.aws_logs(stream_prefix="AWSGrocery"),
         )
@@ -218,8 +235,8 @@ class AWSGroceryStack(Stack):
         #######################################################################
 
         ecs_service = ecs.Ec2Service(
-            self,
-            "AWSGrocery_AppEcsService",
+            scope=self,
+            id="AWSGrocery_AppEcsService",
             cluster=cluster,
             task_definition=task_definition,
             circuit_breaker=ecs.DeploymentCircuitBreaker(rollback=True),
@@ -234,51 +251,53 @@ class AWSGroceryStack(Stack):
         # 9. Add autoscaling
         #######################################################################
 
-        scaling = ecs_service.auto_scale_task_count(
+        scaling: ScalableTaskCount = ecs_service.auto_scale_task_count(
             min_capacity=1,  # TODO make variable and use with min_ above
             max_capacity=3,  # TODO See above
         )
 
         scaling.scale_on_cpu_utilization(
-            "AWSGrocery_CpuScaling",
+            id="AWSGrocery_CpuScaling",
             target_utilization_percent=70,  # TODO parametrize?
             scale_in_cooldown=Duration.seconds(60),
             scale_out_cooldown=Duration.seconds(60),
         )
 
         scaling.scale_on_memory_utilization(
-            "AWSGrocery_MemoryScaling",
+            id="AWSGrocery_MemoryScaling",
             target_utilization_percent=75,  # TODO parametrize?
-            scale_in_cooldown=Duration.seconds(60),
-            scale_out_cooldown=Duration.seconds(60),
+            scale_in_cooldown=Duration.seconds(amount=60),
+            scale_out_cooldown=Duration.seconds(amount=60),
         )
 
         #######################################################################
         # 10. Connect RDS to ECS and cluster
         #######################################################################
 
-        db_instance.connections.allow_default_port_from(cluster)
+        db_instance.connections.allow_default_port_from(other=cluster)
 
         #######################################################################
         # 11. Create loadbalancer
         #######################################################################
 
-        alb = elbv2.ApplicationLoadBalancer(
-            self,
-            "AWSGrocery_ALB",
+        alb: ApplicationLoadBalancer = elbv2.ApplicationLoadBalancer(
+            scope=self,
+            id="AWSGrocery_ALB",
             vpc=vpc,
             internet_facing=True,
             vpc_subnets=ec2.SubnetSelection(subnet_type=ec2.SubnetType.PUBLIC),
         )
 
-        listener = alb.add_listener("HttpListener", port=80, open=True)
+        listener: ApplicationListener = alb.add_listener(
+            id="HttpListener", port=80, open=True
+        )
 
         #######################################################################
         # 12. Register ECS service at loadbalancer
         #######################################################################
 
         listener.add_targets(
-            "AWSGrocery_EcsTargets",
+            id="AWSGrocery_EcsTargets",
             port=5000,
             protocol=elbv2.ApplicationProtocol.HTTP,
             targets=[ecs_service],
@@ -297,8 +316,8 @@ class AWSGroceryStack(Stack):
         #######################################################################
 
         CfnOutput(
-            self,
-            "AWSGrocery_LoadBalancerDNS",
+            scope=self,
+            id="AWSGrocery_LoadBalancerDNS",
             value=f"http://{alb.load_balancer_dns_name}",
             description="Clickable public URL of load balancer",
         )
@@ -310,8 +329,8 @@ class AWSGroceryStack(Stack):
         folder_key = "avatars/"
 
         cr.AwsCustomResource(
-            self,
-            "AWSGrocery_S3AvatarFolder",
+            scope=self,
+            id="AWSGrocery_S3AvatarFolder",
             on_create=cr.AwsSdkCall(
                 service="S3",
                 action="putObject",
@@ -320,7 +339,7 @@ class AWSGroceryStack(Stack):
                     "Key": folder_key,
                 },
                 physical_resource_id=cr.PhysicalResourceId.of(
-                    f"{bucket.bucket_name}/{folder_key}"
+                    id=f"{bucket.bucket_name}/{folder_key}"
                 ),
             ),
             on_delete=cr.AwsSdkCall(
@@ -332,7 +351,7 @@ class AWSGroceryStack(Stack):
                 },
             ),
             policy=cr.AwsCustomResourcePolicy.from_sdk_calls(
-                resources=[bucket.arn_for_objects(folder_key)]
+                resources=[bucket.arn_for_objects(key_pattern=folder_key)]
             ),
         )
 
@@ -340,33 +359,33 @@ class AWSGroceryStack(Stack):
         # 15. Set IAM role for ec2 on bucket
         #######################################################################
 
-        bucket.grant_read_write(task_definition.task_role)
+        bucket.grant_read_write(identity=task_definition.task_role)
 
         #######################################################################
         # 16. Add lambda for statistics
         #######################################################################
 
-        execution_role = iam.Role(
-            self,
-            "AWSGrocery_LambdaStatFunctionExecutionRole",
-            assumed_by=iam.ServicePrincipal("lambda.amazonaws.com"),
+        execution_role: Role = iam.Role(
+            scope=self,
+            id="AWSGrocery_LambdaStatFunctionExecutionRole",
+            assumed_by=iam.ServicePrincipal(service="lambda.amazonaws.com"),
             managed_policies=[
                 iam.ManagedPolicy.from_aws_managed_policy_name(
-                    "service-role/AWSLambdaBasicExecutionRole"
+                    managed_policy_name="service-role/AWSLambdaBasicExecutionRole"
                 ),
                 iam.ManagedPolicy.from_aws_managed_policy_name(
-                    "service-role/AWSLambdaVPCAccessExecutionRole"
+                    managed_policy_name="service-role/AWSLambdaVPCAccessExecutionRole"
                 ),
             ],
         )
 
-        stats_lambda = lambda_.Function(
-            self,
-            "AWSGrocery_LambdaStatFunction",
+        stats_lambda: Function = lambda_.Function(
+            scope=self,
+            id="AWSGrocery_LambdaStatFunction",
             runtime=lambda_.Runtime.PYTHON_3_11,
-            timeout=Duration.seconds(15),
+            timeout=Duration.seconds(amount=15),
             handler="lambda_functions.lambda_handler",
-            code=lambda_.Code.from_asset("lambda_src"),
+            code=lambda_.Code.from_asset(path="lambda_src"),
             role=execution_role,
             vpc=vpc,
             environment={
@@ -374,51 +393,51 @@ class AWSGroceryStack(Stack):
             },
         )
 
-        postgres_uri_secret.grant_read(stats_lambda)
+        postgres_uri_secret.grant_read(grantee=stats_lambda)
 
         db_instance.connections.allow_default_port_from(
-            stats_lambda, "Allow Lambda to connect to Postgres"
+            other=stats_lambda, description="Allow Lambda to connect to Postgres"
         )
 
-        stats_api = apigateway.RestApi(
-            self,
-            "AWSGrocery_StatsApi",
+        stats_api: RestApi = apigateway.RestApi(
+            scope=self,
+            id="AWSGrocery_StatsApi",
             rest_api_name="grocerymate-stats-api",
             deploy_options=apigateway.StageOptions(
                 stage_name="dev",  # FIXME make variable
             ),
         )
 
-        stats_resource = stats_api.root.add_resource("stats")
+        stats_resource: Resource = stats_api.root.add_resource(path_part="stats")
 
         stats_resource.add_method(
-            "GET",
-            apigateway.LambdaIntegration(
-                stats_lambda,
+            http_method="GET",
+            integration=apigateway.LambdaIntegration(
+                handler=stats_lambda,
                 proxy=True,
             ),
         )
 
         lambda_.CfnPermission(
-            self,
-            "AWSGrocery_LambdaInvokeFunctionPersmission",
+            scope=self,
+            id="AWSGrocery_LambdaInvokeFunctionPersmission",
             action="lambda:InvokeFunction",
             function_name=stats_lambda.function_arn,
             principal="apigateway.amazonaws.com",
             source_arn=stats_api.arn_for_execute_api(
-                "GET",
-                "/stats",
+                method="GET",
+                path="/stats",
                 "dev",  # FIXME make variable
             ),
         )
 
         CfnOutput(
-            self,
-            "StatsApiUrl",
+            scope=self,
+            id="StatsApiUrl",
             value=f"{stats_api.url}stats",
             description="URL for GET /stats",
         )
 
         for node in stats_api.node.find_all():
             if isinstance(node, CfnOutput):
-                node.node.scope.node.try_remove_child(node.node.id)
+                node.node.scope.node.try_remove_child(child_name=node.node.id)
